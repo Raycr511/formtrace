@@ -1,7 +1,23 @@
 # Formtrace
 
-A browser prototype for reviewing people in a video and previewing headless 3D body models. It compiles a selectable list with timestamps, visible-body coverage, pose, and head visibility.
+A zero-build, client-side browser app for scanning people in a video with **MediaPipe Pose Landmarker**, inspecting their 3D body models in **Three.js**, and exporting `.glb`, `.obj`, `.stl`, or `.usdz` meshes.
 
-If a person’s head never appears in the source video, their model remains headless.
+## Core rule: Heads stay missing
 
-The current people list, reconstruction, and export controls are sample interactions; a real video analysis and 3D reconstruction service is not connected yet. Open `index.html` in a modern browser to view the prototype. No build step is needed.
+If a person’s head never clearly appears inside the video frame, their 3D mannequin—and every exported 3D mesh—ends cleanly at the neck with zero hallucinated head geometry.
+
+## Features
+
+- **Client-side video pose scanning (`pose.js`)**: Samples frames across the chosen clip range locally in the browser (no video leaves your device), tracks multiple people across frames, and computes visible-body coverage, orientation, timestamps, and head visibility.
+- **Interactive 3D studio (`viewer3d.js`)**: Renders a sculpted anatomical mannequin in each person's best detected pose from the clip (with a toggle to normalized neutral **A-pose**), orbit/zoom controls, camera presets (`FRONT`, `SIDE`, `BACK`, `RESET`), and real metric bounds.
+- **Working 3D exports**: Export the selected person's mesh directly to **GLB**, **OBJ**, **STL**, or **USDZ** right in the browser.
+
+## Running locally
+
+Because the app uses native ES modules (`index.html`, `pose.js`, `viewer3d.js`), serve the folder over HTTP (no build step needed):
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000` in a modern browser. (GitHub Pages works directly out of the box.)

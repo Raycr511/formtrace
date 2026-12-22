@@ -4,81 +4,568 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#101310" />
-<meta name="description" content="Build an inspectable 3D body model from a video. Choose a person, review visibility, and keep missing heads missing." />
+<meta name="description" content="Build an inspectable 3D body model from a video right in your browser. Choose a person, review visibility, and keep missing heads missing." />
 <title>Formtrace — Video to 3D body model</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101310'/%3E%3Crect x='11' y='5' width='10' height='22' rx='5' fill='none' stroke='%23c2f279' stroke-width='2' transform='rotate(30 16 16)'/%3E%3Crect x='11' y='5' width='10' height='22' rx='5' fill='none' stroke='%23c2f279' stroke-width='2' transform='rotate(-30 16 16)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 <style>
 :root{--bg:#101310;--panel:#171b17;--panel2:#1c211c;--line:#2a302a;--muted:#939b91;--text:#eff1e9;--green:#c2f279;--green2:#a0ce57;--orange:#dfa273;--red:#eb897d;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Manrope',sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}button,input{font:inherit}button{cursor:pointer}.app{max-width:1600px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}.topbar{height:72px;padding:0 32px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:11px;align-items:center;font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.5px}.brandmark{width:25px;height:25px;position:relative;display:grid;place-items:center}.brandmark:before,.brandmark:after{content:'';position:absolute;width:9px;height:21px;border:1.5px solid var(--green);border-radius:8px;transform:rotate(33deg)}.brandmark:after{transform:rotate(-33deg)}.brand span{color:var(--green)}.top-right{display:flex;align-items:center;gap:16px}.prototype{font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);padding:7px 9px;border:1px solid #405039;border-radius:4px}.avatar{height:31px;width:31px;border-radius:50%;display:grid;place-items:center;background:#313931;color:#dfe8d2;font:11px var(--mono)}main{padding:36px 32px 48px;flex:1}.intro{display:flex;justify-content:space-between;align-items:end;margin:0 0 26px}.eyebrow{font:10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--green);display:flex;gap:8px;align-items:center}.dot{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 9px #b4ed63}.intro h1{font:600 31px/1.17 var(--display);letter-spacing:-1.1px;margin:10px 0 7px}.intro p{color:var(--muted);margin:0;font-size:13px}.stepper{display:flex;gap:6px;align-items:center;color:#6b746b;font:10px var(--mono);padding-bottom:4px}.step{color:var(--text);display:flex;gap:7px;align-items:center}.step i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:9px}.step.active i{background:var(--green);border-color:var(--green);color:#18200d}.step-line{width:27px;height:1px;background:var(--line)}.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:stretch}.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px}.left{padding:19px;display:flex;flex-direction:column;gap:19px;min-height:640px}.section-heading{font-size:12px;font-weight:700;letter-spacing:.01em;display:flex;justify-content:space-between;align-items:center}.number{color:#727b70;font:10px var(--mono);padding:4px 7px;border:1px solid var(--line);border-radius:3px}.source-tabs{display:grid;grid-template-columns:1fr 1fr;background:#111511;padding:3px;border:1px solid var(--line);border-radius:5px;margin-top:-8px}.source-tabs button{color:#899186;background:transparent;border:0;border-radius:3px;padding:9px 8px;font-size:11px}.source-tabs button.active{background:#303830;color:var(--text);box-shadow:0 1px 2px #0008}.field-label{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#929b91;margin:0 0 8px;display:block}.input-wrap{height:41px;display:flex;align-items:center;gap:9px;padding:0 10px;background:#111511;border:1px solid #353c34;border-radius:4px}.input-wrap:focus-within{border-color:var(--green2)}.input-wrap svg{width:15px;height:15px;stroke:#879084;flex:none}.input-wrap input{min-width:0;flex:1;background:transparent;color:var(--text);border:0;outline:0;font-size:11px}.input-wrap input::placeholder{color:#646d63}.upload{border:1px dashed #424b40;border-radius:5px;min-height:108px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:#abb4a6;text-align:center;cursor:pointer;transition:.2s}.upload:hover,.upload.drag{border-color:var(--green2);background:#c2f27909}.upload svg{width:19px;height:19px;stroke:var(--green)}.upload strong{font-size:11px;font-weight:600}.upload small{font-size:10px;color:#747e73}.file-input{display:none}.file-name{color:var(--green);font:10px var(--mono);max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.divider{height:1px;background:var(--line);margin:-4px 0}.policy{background:#1a2117;border:1px solid #34432c;border-radius:4px;padding:10px 11px;display:flex;gap:9px;align-items:flex-start;color:#b8c4ab;font-size:10px;line-height:1.5}.policy svg{width:14px;height:14px;stroke:var(--green);flex:none;margin-top:1px}.policy b{color:var(--green);font-weight:600}.primary{height:42px;border:0;border-radius:4px;background:var(--green);color:#1c2611;font-weight:700;font-size:12px;transition:.2s}.primary:hover{background:#d4ff91;transform:translateY(-1px)}.primary:disabled{opacity:.55;cursor:wait;transform:none}.action-stack{display:flex;flex-direction:column;gap:8px;margin-top:auto}.microcopy{text-align:center;color:#6e786d;font-size:9px;line-height:1.5}.right{display:flex;flex-direction:column;min-width:0}.preview-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.preview-title{font-size:11px;font-weight:700;display:flex;gap:9px;align-items:center}.live{font:9px var(--mono);letter-spacing:.08em;color:#93d452;display:flex;align-items:center;gap:6px}.live:before{content:'';width:5px;height:5px;border-radius:50%;background:#9bdf52}.preview-tools{display:flex;gap:6px}.tool{border:1px solid var(--line);color:#9ba497;background:#202520;border-radius:3px;padding:6px 9px;font:9px var(--mono)}.tool:hover,.tool.on{color:var(--green);border-color:#58684b}.viewer{position:relative;height:424px;overflow:hidden;background-color:#191e19;background-image:linear-gradient(#a8ba9620 1px,transparent 1px),linear-gradient(90deg,#a8ba9620 1px,transparent 1px),radial-gradient(ellipse at 50% 60%,#273026 0,#1b201b 37%,#171b17 78%);background-size:32px 32px,32px 32px,100% 100%;cursor:grab;user-select:none}.viewer:active{cursor:grabbing}.viewer:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#171b17bb,transparent 24%,transparent 76%,#171b1790);pointer-events:none}.floor{position:absolute;width:420px;height:60px;left:50%;bottom:25px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,#a5c57a25 0,transparent 69%);filter:blur(5px)}.model-stage{position:absolute;width:300px;height:390px;left:50%;top:50%;transform:translate(-50%,-48%);perspective:850px;z-index:1;transition:transform .1s}.model{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 22px 18px #080b08aa)}.model svg{width:100%;height:100%;overflow:visible}.mesh{fill:url(#skin);stroke:#c8956f2e;stroke-width:.7}.shadow{fill:#8e5d4233}.seam{fill:none;stroke:#e7ba933d;stroke-width:.65}.axis{position:absolute;bottom:16px;left:17px;display:flex;gap:13px;z-index:2;font:9px var(--mono);color:#7b8678}.axis b{font-weight:400;color:#a5b29a}.view-label{position:absolute;top:17px;left:17px;z-index:2;color:#8e9888;font:9px var(--mono);letter-spacing:.1em}.view-label strong{color:#c4d2b3;font-weight:400}.scale{position:absolute;right:18px;bottom:16px;z-index:2;font:9px var(--mono);color:#858e81}.empty-model{display:none;position:absolute;inset:0;z-index:3;background:#191e19eb;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}.empty-model.show{display:flex}.empty-model .empty-icon{font:26px var(--mono);color:#839276;margin-bottom:11px}.empty-model b{font:600 15px var(--display)}.empty-model p{max-width:300px;color:var(--muted);font-size:11px;line-height:1.6}.statusbar{padding:10px 17px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;color:#a5afa1;font-size:10px}.statusbar .check{color:var(--green);font-size:13px}.statusbar .tag{margin-left:auto;color:#93a18b;border:1px solid var(--line);padding:4px 7px;border-radius:3px;font:9px var(--mono)}.details{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.detail{padding:13px 16px;border-right:1px solid var(--line)}.detail:last-child{border:0}.detail span{display:block;font:9px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#7f897c;margin-bottom:7px}.detail strong{font-size:12px;font-weight:600}.people-section{margin-top:18px;padding:17px}.people-top{display:flex;align-items:center;justify-content:space-between}.people-top h2{font:600 12px var(--display);margin:0;display:flex;gap:8px;align-items:center}.count{color:#1e2716;background:var(--green);border-radius:10px;padding:2px 7px;font:10px var(--mono)}.people-top p{margin:5px 0 0;color:#808a7f;font-size:10px}.people-empty{margin-top:14px;padding:15px;border:1px dashed #343c33;border-radius:4px;color:#7f897e;font-size:10px;text-align:center}.people-list{display:flex;flex-direction:column;gap:7px;margin-top:14px}.person{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:#1c211c;border:1px solid #2d342c;border-radius:4px;padding:10px 11px;cursor:pointer}.person:hover,.person.selected{border-color:#71865b;background:#202820}.person-num{width:31px;height:31px;border-radius:3px;background:#303930;display:grid;place-items:center;color:#c4d3b6;font:10px var(--mono)}.person-title{font-weight:600;font-size:11px}.person-sub{color:#818b7f;font-size:9px;margin-top:4px}.person-chip{font:9px var(--mono);color:#a0ad94;border:1px solid #3c443b;padding:5px 7px;border-radius:3px}.person-chip.warning{color:#e1ad7d;border-color:#5a4330}.person-arrow{color:#75816e;font-size:17px}.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:#e4f6cc;color:#19220f;padding:10px 15px;border-radius:4px;font-size:11px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9;box-shadow:0 7px 25px #0006}.toast.show{opacity:1;transform:translate(-50%,0)}.modal-bg{position:fixed;inset:0;background:#080b08b8;display:none;z-index:8;align-items:center;justify-content:center;padding:20px}.modal-bg.show{display:flex}.modal{width:min(450px,100%);background:#191e19;border:1px solid #3b4539;border-radius:6px;padding:21px;box-shadow:0 20px 80px #0009}.modal-head{display:flex;justify-content:space-between}.modal h3{font:600 17px var(--display);margin:0}.close{background:none;border:0;color:#8a9686;font-size:19px}.modal p{color:#98a193;font-size:11px;line-height:1.6}.export-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}.export-opt{padding:13px;border:1px solid #343c33;border-radius:4px;background:#1e241e;text-align:left;color:#e2e9db}.export-opt strong{display:block;font-size:11px;margin-bottom:5px}.export-opt small{font-size:9px;color:#899487}.export-opt:hover{border-color:var(--green)}.modal .primary{width:100%}.mobile-hint{display:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}button,input{font:inherit}button{cursor:pointer}.app{max-width:1600px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}.topbar{height:72px;padding:0 32px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:11px;align-items:center;font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.5px}.brandmark{width:25px;height:25px;position:relative;display:grid;place-items:center}.brandmark:before,.brandmark:after{content:'';position:absolute;width:9px;height:21px;border:1.5px solid var(--green);border-radius:8px;transform:rotate(33deg)}.brandmark:after{transform:rotate(-33deg)}.brand span{color:var(--green)}.top-right{display:flex;align-items:center;gap:16px}.prototype{font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);padding:7px 9px;border:1px solid #405039;border-radius:4px}.avatar{height:31px;width:31px;border-radius:50%;display:grid;place-items:center;background:#313931;color:#dfe8d2;font:11px var(--mono)}main{padding:36px 32px 48px;flex:1}.intro{display:flex;justify-content:space-between;align-items:end;margin:0 0 26px}.eyebrow{font:10px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--green);display:flex;gap:8px;align-items:center}.dot{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 9px #b4ed63}.intro h1{font:600 31px/1.17 var(--display);letter-spacing:-1.1px;margin:10px 0 7px}.intro p{color:var(--muted);margin:0;font-size:13px}.stepper{display:flex;gap:6px;align-items:center;color:#6b746b;font:10px var(--mono);padding-bottom:4px}.step{color:var(--text);display:flex;gap:7px;align-items:center}.step i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:9px}.step.active i{background:var(--green);border-color:var(--green);color:#18200d}.step-line{width:27px;height:1px;background:var(--line)}.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:stretch}.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px}.left{padding:19px;display:flex;flex-direction:column;gap:17px;min-height:640px}.section-heading{font-size:12px;font-weight:700;letter-spacing:.01em;display:flex;justify-content:space-between;align-items:center}.number{color:#727b70;font:10px var(--mono);padding:4px 7px;border:1px solid var(--line);border-radius:3px}.source-tabs{display:grid;grid-template-columns:1fr 1fr;background:#111511;padding:3px;border:1px solid var(--line);border-radius:5px;margin-top:-6px}.source-tabs button{color:#899186;background:transparent;border:0;border-radius:3px;padding:9px 8px;font-size:11px}.source-tabs button.active{background:#303830;color:var(--text);box-shadow:0 1px 2px #0008}.field-label{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#929b91;margin:0 0 8px;display:block}.input-wrap{height:41px;display:flex;align-items:center;gap:9px;padding:0 10px;background:#111511;border:1px solid #353c34;border-radius:4px}.input-wrap:focus-within{border-color:var(--green2)}.input-wrap svg{width:15px;height:15px;stroke:#879084;flex:none}.input-wrap input{min-width:0;flex:1;background:transparent;color:var(--text);border:0;outline:0;font-size:11px}.input-wrap input::placeholder{color:#646d63}.upload{border:1px dashed #424b40;border-radius:5px;min-height:112px;padding:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:#abb4a6;text-align:center;cursor:pointer;transition:.2s}.upload:hover,.upload.drag{border-color:var(--green2);background:#c2f27909}.upload svg{width:19px;height:19px;stroke:var(--green)}.upload strong{font-size:11px;font-weight:600}.upload small{font-size:10px;color:#747e73}.file-input{display:none}.file-name{color:var(--green);font:10px var(--mono);max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.divider{height:1px;background:var(--line);margin:-4px 0}.policy{background:#1a2117;border:1px solid #34432c;border-radius:4px;padding:10px 11px;display:flex;gap:9px;align-items:flex-start;color:#b8c4ab;font-size:10px;line-height:1.5}.policy svg{width:14px;height:14px;stroke:var(--green);flex:none;margin-top:1px}.policy b{color:var(--green);font-weight:600}.primary{height:42px;border:0;border-radius:4px;background:var(--green);color:#1c2611;font-weight:700;font-size:12px;transition:.2s}.primary:hover{background:#d4ff91;transform:translateY(-1px)}.primary:disabled{opacity:.55;cursor:wait;transform:none}.secondary-link{background:transparent;border:1px solid var(--line);border-radius:4px;height:34px;color:#a5b0a0;font:10px var(--mono);letter-spacing:.05em;transition:.15s}.secondary-link:hover{border-color:#58684b;color:var(--green)}.action-stack{display:flex;flex-direction:column;gap:8px;margin-top:auto}.microcopy{text-align:center;color:#6e786d;font-size:9px;line-height:1.5}.scan-progress{display:none;flex-direction:column;gap:6px;background:#121612;border:1px solid #2d362c;border-radius:4px;padding:9px 10px}.scan-progress.show{display:flex}.scan-track{height:4px;background:#252c24;border-radius:3px;overflow:hidden}.scan-fill{height:100%;width:0%;background:var(--green);transition:width .18s ease}.scan-meta{display:flex;justify-content:space-between;font:9px var(--mono);color:#97a592}.right{display:flex;flex-direction:column;min-width:0}.preview-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.preview-title{font-size:11px;font-weight:700;display:flex;gap:9px;align-items:center}.live{font:9px var(--mono);letter-spacing:.08em;color:#dfa273;display:flex;align-items:center;gap:6px}.live:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}.live.head-ok{color:#93d452}.preview-tools{display:flex;gap:6px;flex-wrap:wrap}.tool{border:1px solid var(--line);color:#9ba497;background:#202520;border-radius:3px;padding:6px 9px;font:9px var(--mono)}.tool:hover,.tool.on{color:var(--green);border-color:#58684b}.tool.export-trigger{border-color:#44563a;color:var(--green)}.viewer{position:relative;height:440px;overflow:hidden;background-color:#191e19;background-image:radial-gradient(ellipse at 50% 56%,#273026 0,#1b201b 42%,#151915 84%);cursor:grab;user-select:none}.viewer:active{cursor:grabbing}.viewer:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#171b1799,transparent 18%,transparent 82%,#171b1780);pointer-events:none;z-index:2}.axis{position:absolute;bottom:16px;left:17px;display:flex;gap:13px;z-index:3;font:9px var(--mono);color:#7b8678;pointer-events:none}.axis b{font-weight:400;color:#a5b29a}.view-label{position:absolute;top:17px;left:17px;z-index:3;color:#8e9888;font:9px var(--mono);letter-spacing:.1em;pointer-events:none}.view-label strong{color:#c4d2b3;font-weight:500}.scale{position:absolute;right:18px;bottom:16px;z-index:3;font:9px var(--mono);color:#858e81;pointer-events:none}.orbit-hint{position:absolute;top:17px;right:17px;z-index:3;font:9px var(--mono);color:#6e786d;pointer-events:none}.statusbar{padding:10px 17px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;color:#a5afa1;font-size:10px}.statusbar .check{color:var(--green);font-size:13px}.statusbar .tag{margin-left:auto;color:#93a18b;border:1px solid var(--line);padding:4px 7px;border-radius:3px;font:9px var(--mono)}.details{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.detail{padding:13px 16px;border-right:1px solid var(--line)}.detail:last-child{border:0}.detail span{display:block;font:9px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#7f897c;margin-bottom:7px}.detail strong{font-size:12px;font-weight:600}.people-section{margin-top:18px;padding:17px}.people-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.people-top h2{font:600 12px var(--display);margin:0;display:flex;gap:8px;align-items:center}.count{color:#1e2716;background:var(--green);border-radius:10px;padding:2px 7px;font:10px var(--mono)}.people-top p{margin:5px 0 0;color:#808a7f;font-size:10px}.people-empty{margin-top:14px;padding:15px;border:1px dashed #343c33;border-radius:4px;color:#7f897e;font-size:10px;text-align:center}.people-list{display:flex;flex-direction:column;gap:7px;margin-top:14px}.person{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto auto;gap:12px;align-items:center;background:#1c211c;border:1px solid #2d342c;border-radius:4px;padding:10px 11px;cursor:pointer}.person:hover,.person.selected{border-color:#71865b;background:#202820}.person-num{width:34px;height:34px;border-radius:3px;background:#303930;display:grid;place-items:center;color:#c4d3b6;font:10px var(--mono);overflow:hidden;border:1px solid #3c463b}.person-num img{width:100%;height:100%;object-fit:cover;display:block}.person-title{font-weight:600;font-size:11px}.person-sub{color:#818b7f;font-size:9px;margin-top:4px}.person-chip{font:9px var(--mono);color:#a0ad94;border:1px solid #3c443b;padding:5px 7px;border-radius:3px;white-space:nowrap}.person-chip.warning{color:#e1ad7d;border-color:#5a4330}.person-arrow{color:#75816e;font-size:17px}.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:#e4f6cc;color:#19220f;padding:10px 15px;border-radius:4px;font-size:11px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:20;box-shadow:0 7px 25px #0006}.toast.show{opacity:1;transform:translate(-50%,0)}.modal-bg{position:fixed;inset:0;background:#080b08b8;display:none;z-index:15;align-items:center;justify-content:center;padding:20px}.modal-bg.show{display:flex}.modal{width:min(450px,100%);background:#191e19;border:1px solid #3b4539;border-radius:6px;padding:21px;box-shadow:0 20px 80px #0009}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal h3{font:600 17px var(--display);margin:0}.close{background:none;border:0;color:#8a9686;font-size:19px}.modal p{color:#98a193;font-size:11px;line-height:1.6}.export-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}.export-opt{padding:13px;border:1px solid #343c33;border-radius:4px;background:#1e241e;text-align:left;color:#e2e9db;transition:.15s}.export-opt strong{display:block;font-size:11px;margin-bottom:5px}.export-opt small{font-size:9px;color:#899487}.export-opt:hover,.export-opt.active{border-color:var(--green);background:#222c20}.modal .primary{width:100%}
 @media(max-width:900px){main{padding:28px 20px}.topbar{padding:0 20px}.layout{grid-template-columns:300px minmax(0,1fr);gap:12px}.left{padding:15px}.viewer{height:400px}.details{grid-template-columns:repeat(2,1fr)}.detail:nth-child(2){border-right:0}.detail:nth-child(-n+2){border-bottom:1px solid var(--line)}}
-@media(max-width:680px){.topbar{height:60px;padding:0 16px}.prototype{font-size:8px}.top-right{gap:9px}main{padding:23px 14px 32px}.intro{display:block}.intro h1{font-size:26px}.stepper{margin-top:17px}.layout{grid-template-columns:1fr}.left{min-height:unset}.action-stack{margin-top:0}.right{min-height:0}.viewer{height:370px}.details{grid-template-columns:repeat(2,1fr)}.person{grid-template-columns:34px minmax(0,1fr) auto}.person-chip:nth-last-of-type(2){display:none}.intro p{max-width:350px}.mobile-hint{display:block;color:#727c70;font:9px var(--mono);margin-top:3px}}
+@media(max-width:680px){.topbar{height:60px;padding:0 16px}.prototype{font-size:8px}.top-right{gap:9px}main{padding:23px 14px 32px}.intro{display:block}.intro h1{font-size:26px}.stepper{margin-top:17px}.layout{grid-template-columns:1fr}.left{min-height:unset}.action-stack{margin-top:0}.right{min-height:0}.viewer{height:370px}.details{grid-template-columns:repeat(2,1fr)}.person{grid-template-columns:34px minmax(0,1fr) auto auto}.person-chip:nth-last-of-type(2){display:none}.intro p{max-width:350px}.orbit-hint{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand"><i class="brandmark"></i>form<span>trace</span></div><div class="top-right"><div class="prototype">Prototype workspace</div><div class="avatar">FT</div></div></header>
+<header class="topbar">
+  <div class="brand"><i class="brandmark"></i>form<span>trace</span></div>
+  <div class="top-right"><div class="prototype">Local Pose · Three.js</div><div class="avatar">FT</div></div>
+</header>
 <main>
-<section class="intro"><div><div class="eyebrow"><i class="dot"></i>VIDEO → BODY MODEL</div><h1>Build a body from a video.</h1><p>Choose a person, review what is visible, and inspect their model in 3D.</p></div><div class="stepper"><span class="step active"><i>01</i> SOURCE</span><span class="step-line"></span><span class="step"><i>02</i> PEOPLE</span><span class="step-line"></span><span class="step"><i>03</i> MODEL</span></div></section>
+<section class="intro">
+  <div>
+    <div class="eyebrow"><i class="dot"></i>CLIENT-SIDE VIDEO → 3D BODY MODEL</div>
+    <h1>Build a body from a video.</h1>
+    <p>Scan a local clip with MediaPipe Pose, inspect each person in 3D, and export real meshes.</p>
+  </div>
+  <div class="stepper">
+    <span class="step active"><i>01</i> SOURCE</span>
+    <span class="step-line"></span>
+    <span class="step"><i>02</i> PEOPLE</span>
+    <span class="step-line"></span>
+    <span class="step"><i>03</i> MODEL</span>
+  </div>
+</section>
+
 <div class="layout">
-<aside class="panel left">
-<div class="section-heading">Video source <span class="number">01</span></div>
-<div class="source-tabs"><button id="linkTab" class="active">Paste a link</button><button id="uploadTab">Upload a video</button></div>
-<div id="linkSource"><label class="field-label" for="videoUrl">Video URL</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 12 21l1.7-1.7"/></svg><input id="videoUrl" type="url" placeholder="youtube.com/watch?v=..." aria-label="Video URL"></div></div>
-<div id="uploadSource" style="display:none"><span class="field-label">Choose a video file</span><label class="upload" id="dropZone" for="filePicker"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5V20h16v-3.5"/></svg><strong>Drop a video or browse</strong><small>MP4, MOV or WebM · up to 500 MB</small><div class="file-name" id="fileName"></div></label><input id="filePicker" class="file-input" type="file" accept="video/*"></div>
-<div><label class="field-label" for="clipRange">Clip range <span style="float:right;color:#737d72">~ 6 seconds</span></label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><input id="clipRange" value="00:12 – 00:18" aria-label="Clip range"></div></div>
-<div class="divider"></div>
-<div class="section-heading">Model rules <span class="number">02</span></div>
-<div class="policy"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M12 3 20 6v5c0 5.1-3.4 8.5-8 10-4.6-1.5-8-4.9-8-10V6l8-3Z"/><path d="M8.5 12.5 11 15l5-6"/></svg><div><b>Heads stay missing.</b> If a person's head never appears in the footage, their model ends at the neck. Nothing is filled in.</div></div>
-<div class="policy" style="background:#1c201a;border-color:#30372f"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" style="stroke:#d8a276"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><div>Hidden body surfaces are reconstructed from visible angles and may be approximate.</div></div>
-<div class="action-stack"><button class="primary" id="analyzeBtn">Analyze video <span aria-hidden="true">↗</span></button><div class="microcopy">Prototype preview uses a sample model. Video reconstruction is not connected yet.</div></div>
-</aside>
-<section class="panel right">
-<div class="preview-head"><div class="preview-title">3D body preview <span class="live">HEADLESS</span></div><div class="preview-tools"><button class="tool" id="frontBtn">FRONT</button><button class="tool" id="sideBtn">SIDE</button><button class="tool" id="resetBtn">RESET</button></div></div>
-<div class="viewer" id="viewer"><div class="view-label"><strong>PERSON 01</strong> / SAMPLE PREVIEW</div><div class="floor"></div><div class="model-stage" id="modelStage"><div class="model" id="model">
-<svg viewBox="0 0 300 400" role="img" aria-label="Headless 3D human body model preview">
-<defs><linearGradient id="skin" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#85543b"/><stop offset=".22" stop-color="#c38b66"/><stop offset=".52" stop-color="#dfad83"/><stop offset=".78" stop-color="#ba7e5c"/><stop offset="1" stop-color="#704a38"/></linearGradient><linearGradient id="limb" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#795039"/><stop offset=".38" stop-color="#ca9370"/><stop offset=".7" stop-color="#dfa982"/><stop offset="1" stop-color="#795039"/></linearGradient><linearGradient id="torso" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#734831"/><stop offset=".22" stop-color="#bd835e"/><stop offset=".48" stop-color="#dba47b"/><stop offset=".74" stop-color="#bd835e"/><stop offset="1" stop-color="#704732"/></linearGradient><radialGradient id="light" cx=".42" cy=".28" r=".75"><stop stop-color="#edc09a" stop-opacity=".72"/><stop offset=".7" stop-color="#c18b66" stop-opacity=".06"/><stop offset="1" stop-color="#513629" stop-opacity=".3"/></radialGradient></defs>
-<!-- legs, gently tapered -->
-<path class="mesh" fill="url(#limb)" d="M112 222 C105 240 105 254 106 270 L109 314 C110 325 111 334 110 348 L106 381 Q115 386 133 383 L141 350 Q144 337 145 322 L151 276 Q153 249 146 223Z"/><path class="mesh" fill="url(#limb)" d="M154 223 C147 242 150 259 152 276 L158 315 Q161 331 161 346 L160 380 Q171 385 188 381 L185 349 Q183 334 186 317 L193 272 Q196 249 186 222Z"/>
-<path class="shadow" d="M122 254q13 7 25 0l-3 25q-10 8-20 0zM161 252q14 8 29 0l-4 25q-12 8-22 0z"/>
-<!-- feet --> <path class="mesh" d="M108 373q-3 8-9 12-5 4 1 6h34q6-2 4-8l-4-6zM161 373q-2 8-8 12-5 4 2 6h35q6-2 3-8l-5-6z"/>
-<!-- arms -->
-<path class="mesh" fill="url(#limb)" d="M91 99 Q79 99 75 114 L65 151 Q61 164 59 180 L56 213 Q56 221 61 222 Q66 222 68 214 L78 187 L91 159 L104 121Z"/><path class="mesh" fill="url(#limb)" d="M205 99 Q217 100 221 115 L232 153 Q236 169 237 184 L241 212 Q241 221 236 222 Q231 222 229 213 L219 187 L207 159 L193 120Z"/>
-<path class="mesh" d="M57 209q-5 4-8 14l-2 12q0 5 4 4l5-10 1 13q2 5 5 1l3-12 2 10q3 3 4-2l1-15q0-8-5-13zM240 209q5 4 8 14l2 12q0 5-4 4l-5-10-1 13q-2 5-5 1l-3-12-2 10q-3 3-4-2l-1-15q0-8 5-13z"/>
-<!-- torso and hips -->
-<path class="mesh" fill="url(#torso)" d="M119 66 Q111 69 103 77 Q97 83 94 98 L84 126 Q81 136 88 150 L100 177 Q104 190 103 207 Q102 219 109 231 Q118 241 132 241 H169 Q183 239 191 230 Q197 219 195 206 Q193 190 200 176 L212 149 Q219 135 214 124 L205 97 Q201 83 194 77 Q186 69 178 66 L166 69 Q150 74 132 69Z"/>
-<path d="M114 86 Q122 76 137 75 L149 78 L161 75 Q178 77 188 86 Q197 97 198 117 L192 149 Q187 163 187 180 L188 210 Q178 221 164 224 L150 225 L136 224 Q120 222 110 211 L113 181 Q113 163 107 149 L101 119 Q104 97 114 86Z" fill="url(#light)" opacity=".75"/>
-<!-- Head is shown only when source visibility confirms it. -->
-<g id="visibleHead" style="display:none"><path class="mesh" fill="url(#skin)" d="M136 45 Q130 38 130 28 Q129 13 140 8 Q151 3 163 9 Q172 15 170 29 Q169 39 163 45 L164 49 Q150 54 136 49Z"/><path class="seam" d="M136 24q4-3 8 0m12 0q4-3 8 0m-17 11q6 4 12 0"/><path d="M132 23q2-12 14-14 15-3 23 9-10-4-17-5-10 7-20 10" fill="#43372d" opacity=".85"/></g>
-<!-- neck stump, intentionally no head unless source visibility confirms one -->
-<path class="mesh" d="M135 46 Q135 58 129 68 L132 75 Q148 82 167 74 L170 67 Q163 57 164 46Z"/>
-<ellipse cx="150" cy="46" rx="14.5" ry="4.4" fill="#885b43" stroke="#e5b48f" stroke-opacity=".45"/><ellipse cx="150" cy="46" rx="10.5" ry="2.5" fill="#bd8665" opacity=".65"/>
-<!-- clavicle and anatomy contours -->
-<path class="seam" d="M111 88q17 4 27 13m28-13q-10 5-15 12M150 112v34m0 2q-8 4-16 1m16-1q8 4 16 1M119 163q13 8 26 6m10 0q13 2 26-6M128 184q10 5 19 5m6 0q10 0 19-5M123 218q13 9 27 7m0 0q15 2 27-7"/>
-<path class="shadow" d="M83 127q7 10 15 7l9 17-8 22-12-25q-8-11-4-21M217 127q-7 10-15 7l-9 17 8 22 12-25q8-11 4-21M111 229q15 10 39 8 25 2 39-8l-7 13q-30 12-64 0z"/>
-</svg></div></div><div class="empty-model" id="emptyModel"><div class="empty-icon">◌</div><b>Your preview is ready when you are.</b><p>Add a video and analyze it to populate the people list. Choose a person to inspect their model.</p></div><div class="axis"><span><b>X</b> 0.00</span><span><b>Y</b> 1.72 m</span><span><b>Z</b> 0.00</span></div><div class="scale">BODY SURFACE · ESTIMATED</div></div>
-<div class="statusbar"><span class="check">✓</span><span id="statusText">Sample body loaded · no head geometry present</span><span class="tag">MODEL PREVIEW</span></div>
-<div class="details"><div class="detail"><span>Visible coverage</span><strong id="coverage">78% · moderate</strong></div><div class="detail"><span>Head visibility</span><strong id="headVis" style="color:#dfa273">Not in clip</strong></div><div class="detail"><span>Body orientation</span><strong id="orientation">Front / slight turn</strong></div><div class="detail"><span>Model quality</span><strong id="quality">Preview only</strong></div></div>
-</section></div>
-<section class="panel people-section"><div class="people-top"><div><h2>People in this video <span class="count" id="peopleCount">0</span></h2><p>Each person is listed with visibility and clip details. Select one to preview.</p></div><span class="number" id="peopleState">WAITING FOR VIDEO</span></div><div class="people-empty" id="peopleEmpty">Analyze a video to identify the people and compile their visible details here.</div><div class="people-list" id="peopleList" style="display:none"></div></section>
-</main></div>
+  <aside class="panel left">
+    <div class="section-heading">Video source <span class="number">01</span></div>
+    <div class="source-tabs">
+      <button id="uploadTab" class="active">Upload a video</button>
+      <button id="linkTab">Paste a link</button>
+    </div>
+
+    <div id="uploadSource">
+      <span class="field-label">Choose a video file</span>
+      <label class="upload" id="dropZone" for="filePicker">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5V20h16v-3.5"/></svg>
+        <strong>Drop a video or browse</strong>
+        <small>MP4, MOV or WebM · analyzed locally on device</small>
+        <div class="file-name" id="fileName"></div>
+      </label>
+      <input id="filePicker" class="file-input" type="file" accept="video/*">
+    </div>
+
+    <div id="linkSource" style="display:none">
+      <label class="field-label" for="videoUrl">Video URL</label>
+      <div class="input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 12 21l1.7-1.7"/></svg>
+        <input id="videoUrl" type="url" placeholder="youtube.com/watch?v=..." aria-label="Video URL">
+      </div>
+      <div class="microcopy" style="text-align:left;margin-top:6px">Direct CORS-enabled MP4/WebM links run live MediaPipe pose analysis; YouTube/Vimeo links load sample 3D preview (CORS).</div>
+    </div>
+
+    <div>
+      <label class="field-label" for="clipRange">Clip range <span id="clipMeta" style="float:right;color:#737d72">~ 6 seconds</span></label>
+      <div class="input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <input id="clipRange" value="00:00 – 00:06" aria-label="Clip range">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-heading">Model rules <span class="number">02</span></div>
+    <div class="policy">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M12 3 20 6v5c0 5.1-3.4 8.5-8 10-4.6-1.5-8-4.9-8-10V6l8-3Z"/><path d="M8.5 12.5 11 15l5-6"/></svg>
+      <div><b>Heads stay missing.</b> If a person's head never appears inside the frame, their 3D model and exported mesh end cleanly at the neck.</div>
+    </div>
+    <div class="policy" style="background:#1c201a;border-color:#30372f">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" style="stroke:#d8a276"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+      <div>Body geometry is built from MediaPipe 3D pose landmarks in each person's best detected pose (toggleable to neutral A-pose).</div>
+    </div>
+
+    <div class="scan-progress" id="scanProgress">
+      <div class="scan-meta"><span id="scanLabel">Initializing…</span><span id="scanPct">0%</span></div>
+      <div class="scan-track"><div class="scan-fill" id="scanFill"></div></div>
+    </div>
+
+    <div class="action-stack">
+      <button class="primary" id="analyzeBtn">Analyze video <span aria-hidden="true">↗</span></button>
+      <button class="secondary-link" id="sampleBtn" type="button">Load sample 3D people</button>
+      <div class="microcopy" id="engineNote">Runs locally via MediaPipe Pose + Three.js · no video leaves your browser.</div>
+    </div>
+  </aside>
+
+  <section class="panel right">
+    <div class="preview-head">
+      <div class="preview-title">3D body preview <span class="live" id="headBadge">HEADLESS</span></div>
+      <div class="preview-tools">
+        <button class="tool on" id="poseModeBtn" title="Toggle between best detected pose from clip and neutral standing A-pose">CLIP POSE</button>
+        <button class="tool on" id="frontBtn">FRONT</button>
+        <button class="tool" id="sideBtn">SIDE</button>
+        <button class="tool" id="backBtn">BACK</button>
+        <button class="tool" id="resetBtn">RESET</button>
+        <button class="tool export-trigger" id="exportBtn">EXPORT</button>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="view-label" id="viewLabel"><strong>PERSON 01</strong> / SAMPLE PREVIEW</div>
+      <div class="orbit-hint">DRAG TO ORBIT · SCROLL TO ZOOM</div>
+      <div class="axis" id="axisReadout"><span><b>X</b> 0.55 m</span><span><b>Y</b> 1.72 m</span><span><b>Z</b> 0.35 m</span></div>
+      <div class="scale" id="scaleReadout">3D POSE MESH · METRIC</div>
+    </div>
+
+    <div class="statusbar">
+      <span class="check">✓</span>
+      <span id="statusText">Interactive 3D sample loaded · drop a video to run live pose analysis</span>
+      <span class="tag" id="modeTag">SAMPLE 3D</span>
+    </div>
+
+    <div class="details">
+      <div class="detail"><span>Visible coverage</span><strong id="coverage">78% · moderate</strong></div>
+      <div class="detail"><span>Head visibility</span><strong id="headVis" style="color:#dfa273">Not in clip</strong></div>
+      <div class="detail"><span>Body orientation</span><strong id="orientation">Front / slight turn</strong></div>
+      <div class="detail"><span>Model quality</span><strong id="quality">Moderate · sample</strong></div>
+    </div>
+  </section>
+</div>
+
+<section class="panel people-section">
+  <div class="people-top">
+    <div>
+      <h2>People in this video <span class="count" id="peopleCount">0</span></h2>
+      <p>Each detected person is tracked across frames with visibility, pose, and head confirmation. Select one to inspect in 3D.</p>
+    </div>
+    <span class="number" id="peopleState">WAITING FOR VIDEO</span>
+  </div>
+  <div class="people-empty" id="peopleEmpty">Upload and analyze a video (or load the sample people) to inspect detected body models here.</div>
+  <div class="people-list" id="peopleList" style="display:none"></div>
+</section>
+</main>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
-<div class="modal-bg" id="exportModal"><div class="modal"><div class="modal-head"><h3>Export model</h3><button class="close" id="closeModal" aria-label="Close">×</button></div><p>Choose a format for the selected person's headless body preview.</p><div class="export-options"><button class="export-opt" data-format="GLB"><strong>GLB</strong><small>Web and real-time scenes</small></button><button class="export-opt" data-format="OBJ"><strong>OBJ</strong><small>Universal mesh format</small></button><button class="export-opt" data-format="STL"><strong>STL</strong><small>3D printing workflow</small></button><button class="export-opt" data-format="USDZ"><strong>USDZ</strong><small>Apple AR preview</small></button></div><button class="primary" id="downloadBtn">Prepare export</button></div></div>
-<script>
-const $=id=>document.getElementById(id);let selected=0,dragStart=null,angle=0,vertical=0,videoFile=null,analyzed=false;
-function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2600)}
-$('linkTab').onclick=()=>{ $('linkTab').classList.add('active');$('uploadTab').classList.remove('active');$('linkSource').style.display='block';$('uploadSource').style.display='none' };
-$('uploadTab').onclick=()=>{ $('uploadTab').classList.add('active');$('linkTab').classList.remove('active');$('linkSource').style.display='none';$('uploadSource').style.display='block' };
-const picker=$('filePicker'),drop=$('dropZone');function chooseFile(f){if(!f)return;if(f.type&&!f.type.startsWith('video/')){toast('Choose a video file (MP4, MOV, or WebM)');return}videoFile=f;$('fileName').textContent=f.name;$('fileName').title=f.name;$('statusText').textContent='Video added · ready for analysis';toast('Video ready to analyze')};picker.onchange=e=>chooseFile(e.target.files[0]);['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>chooseFile(e.dataTransfer&&e.dataTransfer.files[0]));
-const people=[{name:'Person 01',time:'00:12–00:18',coverage:'78%',head:'Not in clip',pose:'Front / slight turn',quality:'Moderate',notes:'Full torso and legs visible · arms partly occluded',headless:true},{name:'Person 02',time:'00:13–00:17',coverage:'91%',head:'Visible',pose:'Side profile',quality:'High',notes:'Full body visible · head and hands in frame',headless:false},{name:'Person 03',time:'00:15–00:18',coverage:'54%',head:'Partially visible',pose:'Rear / seated',quality:'Low',notes:'Lower legs occluded · limited rear view',headless:false}];
-function setStep(n){document.querySelectorAll('.stepper .step').forEach((s,idx)=>s.classList.toggle('active',idx<=n))}
-function renderPeople(){ $('peopleEmpty').style.display='none';$('peopleList').style.display='flex';$('peopleCount').textContent=people.length;$('peopleState').textContent=`${people.length} PEOPLE FOUND`;$('peopleList').innerHTML=people.map((p,i)=>`<div class="person ${i===selected?'selected':''}" data-i="${i}" role="button" tabindex="0"><div class="person-num">0${i+1}</div><div><div class="person-title">${p.name}</div><div class="person-sub">${p.time} · ${p.notes}</div></div><span class="person-chip">${p.coverage} visible</span><span class="person-chip ${p.headless?'warning':''}">${p.headless?'HEADLESS':'HEAD '+p.head.toUpperCase()}</span><span class="person-arrow">›</span></div>`).join('');document.querySelectorAll('.person').forEach(el=>{el.onclick=()=>selectPerson(+el.dataset.i);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPerson(+el.dataset.i)}}});selectPerson(selected)}
-function selectPerson(i){selected=i;document.querySelectorAll('.person').forEach(x=>x.classList.toggle('selected',+x.dataset.i===i));const p=people[i];$('coverage').textContent=p.coverage+' · '+(p.quality==='High'?'strong':p.quality==='Low'?'limited':'moderate');$('headVis').textContent=p.head;$('headVis').style.color=p.headless?'#dfa273':'#c2f279';$('visibleHead').style.display=p.headless?'none':'';const live=document.querySelector('.preview-title .live');if(live)live.textContent=p.headless?'HEADLESS':'HEAD '+p.head.toUpperCase();$('orientation').textContent=p.pose;$('quality').textContent=p.quality+' · sample';$('statusText').textContent=`${p.name} selected · ${p.headless?'no head geometry present':'head visible in source'}`;$('viewer').querySelector('.view-label').innerHTML=`<strong>${p.name.toUpperCase()}</strong> / SAMPLE PREVIEW`;if(analyzed)setStep(2)}
-$('analyzeBtn').onclick=()=>{const isLink=$('linkSource').style.display!=='none';if(isLink){const url=$('videoUrl').value.trim();if(!url){$('videoUrl').focus();toast('Paste a video link to continue');return}if(!/youtube\.com|youtu\.be|vimeo\.com|https?:\/\//i.test(url)){$('videoUrl').focus();toast('Enter a valid video link');return}}else if(!videoFile){toast('Choose a video file to continue');return}const b=$('analyzeBtn');b.disabled=true;b.innerHTML='Scanning video… <span>◌</span>';$('statusText').textContent='Preparing sample analysis…';$('peopleState').textContent='ANALYZING';setStep(1);setTimeout(()=>{b.disabled=false;b.innerHTML='Analyze video <span aria-hidden="true">↗</span>';analyzed=true;renderPeople();$('statusText').textContent='Sample analysis complete · person selection enabled';toast('Sample people list ready. Reconstruction service is not connected.')},950)};
-$('frontBtn').onclick=()=>{angle=0;vertical=0;updateRotation();$('frontBtn').classList.add('on');$('sideBtn').classList.remove('on')};$('sideBtn').onclick=()=>{angle=70;vertical=0;updateRotation();$('sideBtn').classList.add('on');$('frontBtn').classList.remove('on')};$('resetBtn').onclick=()=>{angle=0;vertical=0;updateRotation();$('frontBtn').classList.remove('on');$('sideBtn').classList.remove('on')};function updateRotation(){$('model').style.transform=`rotateY(${angle}deg) rotateX(${vertical}deg)`}const viewer=$('viewer');viewer.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragStart={x:e.clientX,y:e.clientY,angle,vertical};viewer.setPointerCapture(e.pointerId)});viewer.addEventListener('pointermove',e=>{if(!dragStart)return;angle=dragStart.angle+(e.clientX-dragStart.x)*.65;vertical=Math.max(-15,Math.min(15,dragStart.vertical-(e.clientY-dragStart.y)*.18));updateRotation()});viewer.addEventListener('pointerup',()=>dragStart=null);viewer.addEventListener('pointercancel',()=>dragStart=null);viewer.addEventListener('wheel',e=>{const stage=$('modelStage');const now=+(stage.dataset.zoom||1);stage.dataset.zoom=Math.max(.8,Math.min(1.3,now-e.deltaY*.0004));stage.style.scale=stage.dataset.zoom},{passive:true});
-$('closeModal').onclick=()=>$('exportModal').classList.remove('show');$('exportModal').onclick=e=>{if(e.target===$('exportModal'))$('exportModal').classList.remove('show')};document.querySelectorAll('.export-opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.export-opt').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--green)';$('downloadBtn').dataset.format=b.dataset.format;$('downloadBtn').textContent=`Prepare ${b.dataset.format} export`});$('downloadBtn').onclick=()=>toast('Model export will be available when reconstruction is connected');document.addEventListener('keydown',e=>{if(e.key==='Escape')$('exportModal').classList.remove('show')});
-const exportBtn=document.createElement('button');exportBtn.className='tool';exportBtn.textContent='EXPORT';exportBtn.onclick=()=>$('exportModal').classList.add('show');document.querySelector('.preview-tools').appendChild(exportBtn);
+
+<div class="modal-bg" id="exportModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Export 3D model</h3>
+      <button class="close" id="closeModal" aria-label="Close">×</button>
+    </div>
+    <p id="exportDesc">Choose a mesh format for the selected person's headless 3D body model.</p>
+    <div class="export-options">
+      <button class="export-opt active" data-format="GLB"><strong>GLB</strong><small>Web, Blender, and real-time scenes</small></button>
+      <button class="export-opt" data-format="OBJ"><strong>OBJ</strong><small>Universal ASCII mesh format</small></button>
+      <button class="export-opt" data-format="STL"><strong>STL</strong><small>3D printing binary mesh</small></button>
+      <button class="export-opt" data-format="USDZ"><strong>USDZ</strong><small>Apple Quick Look / AR preview</small></button>
+    </div>
+    <button class="primary" id="downloadBtn" data-format="GLB">Download GLB</button>
+  </div>
+</div>
+
+<script type="module">
+import { BodyViewer3D, buildSamplePeople } from './viewer3d.js';
+import { analyzeVideoFile, loadVideoMetadata, formatTime } from './pose.js';
+
+const $ = (id) => document.getElementById(id);
+const samplePeople = buildSamplePeople();
+
+let people = [...samplePeople];
+let selected = 0;
+let videoFile = null;
+let analyzed = false;
+let poseMode = 'detected'; // 'detected' (best clip pose) | 'apose'
+let selectedFormat = 'GLB';
+
+const viewer = new BodyViewer3D($('viewer'));
+
+function toast(message) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function setStep(n) {
+  document.querySelectorAll('.stepper .step').forEach((s, idx) => s.classList.toggle('active', idx <= n));
+}
+
+function setProgress(show, pct = 0, label = '') {
+  $('scanProgress').classList.toggle('show', show);
+  $('scanFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  $('scanPct').textContent = `${Math.round(pct)}%`;
+  if (label) $('scanLabel').textContent = label;
+}
+
+// Source tabs
+$('uploadTab').onclick = () => {
+  $('uploadTab').classList.add('active');
+  $('linkTab').classList.remove('active');
+  $('uploadSource').style.display = 'block';
+  $('linkSource').style.display = 'none';
+};
+$('linkTab').onclick = () => {
+  $('linkTab').classList.add('active');
+  $('uploadTab').classList.remove('active');
+  $('linkSource').style.display = 'block';
+  $('uploadSource').style.display = 'none';
+};
+
+// File selection & drag-and-drop
+const picker = $('filePicker');
+const drop = $('dropZone');
+
+async function chooseFile(f) {
+  if (!f) return;
+  if (f.type && !f.type.startsWith('video/')) {
+    toast('Choose a video file (MP4, MOV, or WebM)');
+    return;
+  }
+  videoFile = f;
+  $('fileName').textContent = f.name;
+  $('fileName').title = f.name;
+  $('statusText').textContent = 'Reading video metadata…';
+
+  try {
+    const meta = await loadVideoMetadata(f);
+    const clipEnd = Math.min(meta.duration || 6, 10);
+    $('clipRange').value = `${formatTime(0)} – ${formatTime(clipEnd)}`;
+    $('clipMeta').textContent = meta.duration
+      ? `${meta.duration.toFixed(1)}s · ${meta.width}×${meta.height}`
+      : 'ready';
+    $('statusText').textContent = `Video loaded (${f.name}) · ready for MediaPipe pose scan`;
+    toast('Video ready to analyze');
+  } catch (err) {
+    $('clipMeta').textContent = 'ready';
+    $('statusText').textContent = `Video selected (${f.name}) · click Analyze to scan`;
+    toast('Video selected');
+  }
+}
+
+picker.onchange = (e) => chooseFile(e.target.files[0]);
+['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => {
+  e.preventDefault();
+  drop.classList.add('drag');
+}));
+['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => {
+  e.preventDefault();
+  drop.classList.remove('drag');
+}));
+drop.addEventListener('drop', (e) => chooseFile(e.dataTransfer && e.dataTransfer.files[0]));
+
+// People list rendering (safe DOM APIs, no untrusted innerHTML)
+function renderPeople() {
+  const list = $('peopleList');
+  list.textContent = '';
+
+  if (!people.length) {
+    $('peopleEmpty').style.display = 'block';
+    $('peopleEmpty').textContent = 'No people were detected in that clip range. Try a wider clip range or a brighter clip.';
+    list.style.display = 'none';
+    $('peopleCount').textContent = '0';
+    $('peopleState').textContent = '0 PEOPLE FOUND';
+    return;
+  }
+
+  $('peopleEmpty').style.display = 'none';
+  list.style.display = 'flex';
+  $('peopleCount').textContent = String(people.length);
+  $('peopleState').textContent = `${people.length} ${people.length === 1 ? 'PERSON' : 'PEOPLE'} FOUND`;
+
+  people.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = `person ${i === selected ? 'selected' : ''}`;
+    row.dataset.i = String(i);
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
+
+    const num = document.createElement('div');
+    num.className = 'person-num';
+    if (p.thumbnail) {
+      const img = document.createElement('img');
+      img.src = p.thumbnail;
+      img.alt = p.name;
+      num.appendChild(img);
+    } else {
+      num.textContent = String(i + 1).padStart(2, '0');
+    }
+
+    const info = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'person-title';
+    title.textContent = p.name;
+    const sub = document.createElement('div');
+    sub.className = 'person-sub';
+    sub.textContent = `${p.time} · ${p.notes}`;
+    info.append(title, sub);
+
+    const covChip = document.createElement('span');
+    covChip.className = 'person-chip';
+    covChip.textContent = `${p.coverage} visible`;
+
+    const headChip = document.createElement('span');
+    headChip.className = `person-chip ${p.headless ? 'warning' : ''}`;
+    headChip.textContent = p.headless ? 'HEADLESS' : `HEAD ${p.head.toUpperCase()}`;
+
+    const arrow = document.createElement('span');
+    arrow.className = 'person-arrow';
+    arrow.textContent = '›';
+
+    row.append(num, info, covChip, headChip, arrow);
+    row.onclick = () => selectPerson(i);
+    row.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectPerson(i);
+      }
+    };
+    list.appendChild(row);
+  });
+
+  selectPerson(Math.min(selected, people.length - 1));
+}
+
+function selectPerson(i) {
+  selected = i;
+  const p = people[i];
+  if (!p) return;
+
+  document.querySelectorAll('.person').forEach((x) => {
+    x.classList.toggle('selected', +x.dataset.i === i);
+  });
+
+  const bounds = viewer.setPerson(p.worldLandmarks, p.headless, poseMode);
+
+  // Update axis readout with real 3D model bounds in meters
+  $('axisReadout').innerHTML =
+    `<span><b>X</b> ${bounds.width.toFixed(2)} m</span>` +
+    `<span><b>Y</b> ${bounds.height.toFixed(2)} m</span>` +
+    `<span><b>Z</b> ${bounds.depth.toFixed(2)} m</span>`;
+
+  $('coverage').textContent = `${p.coverage} · ${p.quality === 'High' ? 'strong' : p.quality === 'Low' ? 'limited' : 'moderate'}`;
+  $('headVis').textContent = p.head;
+  $('headVis').style.color = p.headless ? '#dfa273' : '#c2f279';
+
+  const badge = $('headBadge');
+  badge.textContent = p.headless ? 'HEADLESS' : `HEAD ${p.head.toUpperCase()}`;
+  badge.classList.toggle('head-ok', !p.headless);
+
+  $('orientation').textContent = p.pose;
+  $('quality').textContent = p.isSample
+    ? `${p.quality} · sample`
+    : `${p.quality} · ${p.framesDetected} frames`;
+
+  $('statusText').textContent = `${p.name} selected · ${
+    p.headless ? 'no head geometry present (strict neck cap)' : 'head confirmed in source video'
+  }`;
+  $('modeTag').textContent = p.isSample ? 'SAMPLE 3D' : 'LIVE POSE 3D';
+
+  const label = $('viewLabel');
+  label.textContent = '';
+  const strong = document.createElement('strong');
+  strong.textContent = p.name.toUpperCase();
+  const suffix = p.isSample
+    ? ` / ${poseMode === 'apose' ? 'A-POSE SAMPLE' : 'SAMPLE PREVIEW'}`
+    : ` / ${poseMode === 'apose' ? 'NEUTRAL A-POSE' : `BEST POSE @ ${p.bestTime || p.time}`}`;
+  label.append(strong, document.createTextNode(suffix));
+
+  $('exportDesc').textContent = `Download a real 3D mesh for ${p.name}'s ${
+    p.headless ? 'headless body model (ends at neck)' : 'body model'
+  } in ${poseMode === 'apose' ? 'neutral A-pose' : 'best detected clip pose'}.`;
+
+  // Highlight Front camera preset on person change
+  ['frontBtn', 'sideBtn', 'backBtn', 'resetBtn'].forEach((id) => $(id).classList.toggle('on', id === 'frontBtn'));
+
+  if (analyzed) setStep(2);
+}
+
+// Analyze button
+$('analyzeBtn').onclick = async () => {
+  const isLink = $('linkSource').style.display !== 'none';
+  let targetFile = videoFile;
+
+  if (isLink) {
+    const url = $('videoUrl').value.trim();
+    if (!url) {
+      $('videoUrl').focus();
+      toast('Paste a video link to continue');
+      return;
+    }
+    if (!/youtube\.com|youtu\.be|vimeo\.com|https?:\/\//i.test(url)) {
+      $('videoUrl').focus();
+      toast('Enter a valid video link');
+      return;
+    }
+
+    const isStreamingSite = /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+    if (!isStreamingSite && /^https?:\/\//i.test(url)) {
+      try {
+        $('statusText').textContent = 'Fetching direct video link…';
+        const resp = await fetch(url);
+        const ct = resp.headers.get('content-type') || '';
+        if (resp.ok && (ct.startsWith('video/') || /\.(mp4|webm|mov)(\?|$)/i.test(url))) {
+          const blob = await resp.blob();
+          const fname = url.split('/').pop()?.split('?')[0] || 'linked-video.mp4';
+          targetFile = new File([blob], fname, { type: blob.type || 'video/mp4' });
+        }
+      } catch (_) {
+        targetFile = null;
+      }
+    } else {
+      targetFile = null;
+    }
+
+    if (!targetFile) {
+      // Streaming site or CORS-blocked URL -> fall back cleanly to 3D sample preview
+      const b = $('analyzeBtn');
+      b.disabled = true;
+      b.innerHTML = 'Preparing sample… <span>◌</span>';
+      setStep(1);
+      setTimeout(() => {
+        b.disabled = false;
+        b.innerHTML = 'Analyze video <span aria-hidden="true">↗</span>';
+        people = [...samplePeople];
+        selected = 0;
+        analyzed = true;
+        renderPeople();
+        toast('External links require a server proxy (CORS) — loaded 3D sample people instead.');
+      }, 550);
+      return;
+    }
+  } else if (!targetFile) {
+    toast('Choose or drop a video file to analyze');
+    return;
+  }
+
+  const b = $('analyzeBtn');
+  b.disabled = true;
+  b.innerHTML = 'Scanning video… <span>◌</span>';
+  $('peopleState').textContent = 'ANALYZING';
+  $('statusText').textContent = 'Loading MediaPipe Pose Landmarker…';
+  setStep(1);
+  setProgress(true, 4, 'Loading MediaPipe pose model…');
+
+  try {
+    const res = await analyzeVideoFile(targetFile, $('clipRange').value, ({ percent, message }) => {
+      setProgress(true, percent, message);
+      $('statusText').textContent = message;
+    });
+
+    people = res.people;
+    selected = 0;
+    analyzed = true;
+    renderPeople();
+
+    if (people.length) {
+      $('statusText').textContent =
+        `Detected ${people.length} ${people.length === 1 ? 'person' : 'people'} across ${res.meta.framesSampled} frames (${res.meta.delegate})`;
+      toast(`Found ${people.length} ${people.length === 1 ? 'person' : 'people'} in clip`);
+    } else {
+      $('statusText').textContent = `No poses detected across ${res.meta.framesSampled} sampled frames`;
+      toast('No people detected in selected clip range');
+    }
+  } catch (err) {
+    console.error(err);
+    $('peopleState').textContent = 'SCAN ERROR';
+    $('statusText').textContent = `Analysis failed: ${err.message}`;
+    toast(`Analysis failed: ${err.message}`);
+  } finally {
+    b.disabled = false;
+    b.innerHTML = 'Analyze video <span aria-hidden="true">↗</span>';
+    setTimeout(() => setProgress(false), 900);
+  }
+};
+
+// One-click sample loader
+$('sampleBtn').onclick = () => {
+  people = [...samplePeople];
+  selected = 0;
+  analyzed = true;
+  renderPeople();
+  toast('Loaded 3 sample 3D people');
+};
+
+// Pose mode toggle (Best detected clip pose vs Neutral A-pose)
+$('poseModeBtn').onclick = () => {
+  poseMode = poseMode === 'detected' ? 'apose' : 'detected';
+  $('poseModeBtn').textContent = poseMode === 'detected' ? 'CLIP POSE' : 'A-POSE';
+  $('poseModeBtn').classList.toggle('on', poseMode === 'detected');
+  if (people[selected]) selectPerson(selected);
+};
+
+// Camera view presets
+const camBtns = {
+  frontBtn: 'front',
+  sideBtn: 'side',
+  backBtn: 'back',
+  resetBtn: 'reset',
+};
+Object.entries(camBtns).forEach(([id, view]) => {
+  $(id).onclick = () => {
+    viewer.frameCamera(view, true);
+    Object.keys(camBtns).forEach((k) => $(k).classList.toggle('on', k === id));
+  };
+});
+
+// Export modal & real 3D mesh downloads
+$('exportBtn').onclick = () => $('exportModal').classList.add('show');
+$('closeModal').onclick = () => $('exportModal').classList.remove('show');
+$('exportModal').onclick = (e) => {
+  if (e.target === $('exportModal')) $('exportModal').classList.remove('show');
+};
+document.querySelectorAll('.export-opt').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('.export-opt').forEach((x) => x.classList.remove('active'));
+    btn.classList.add('active');
+    selectedFormat = btn.dataset.format;
+    $('downloadBtn').dataset.format = selectedFormat;
+    $('downloadBtn').textContent = `Download ${selectedFormat}`;
+  };
+});
+
+$('downloadBtn').onclick = async () => {
+  const p = people[selected];
+  if (!p) {
+    toast('Select a person first');
+    return;
+  }
+  const btn = $('downloadBtn');
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = `Exporting ${selectedFormat}…`;
+  try {
+    const slug = `${p.name.toLowerCase().replace(/\s+/g, '-')}-${p.headless ? 'headless' : 'full'}-${poseMode}`;
+    const { filename, bytes } = await viewer.exportModel(selectedFormat, slug);
+    const kb = (bytes / 1024).toFixed(1);
+    toast(`Downloaded ${filename} (${kb} KB)`);
+    $('exportModal').classList.remove('show');
+  } catch (err) {
+    console.error(err);
+    toast(`Export failed: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('exportModal').classList.remove('show');
+});
+
+// Load initial 3D sample preview right away so the viewport is immediately alive
+selectPerson(0);
 </script>
 </body>
 </html>
